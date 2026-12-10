@@ -60,6 +60,7 @@ def run(config_path: Path, state_path: Path, topic: str | None) -> int:
     config = tomllib.loads(config_path.read_text(encoding="utf-8"))
     state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
     send = (lambda *a, **k: notify(topic, *a, **k)) if topic else _print_notification
+    rows = []  # per-watch outcome for the GitHub run summary
 
     for watch in config.get("watch", []):
         watch = {**config.get("defaults", {}), **watch}
@@ -74,6 +75,9 @@ def run(config_path: Path, state_path: Path, topic: str | None) -> int:
             state[name] = prev
             print(f"[{name}] FAILED ({prev['failures']}x): {exc}", file=sys.stderr)
             traceback.print_exc()
+            rows.append(f"| {name} | FAILED ({prev['failures']}x): {type(exc).__name__}: {str(exc)[:150]} | | |")
+            if os.environ.get("GITHUB_ACTIONS"):  # annotation shows on the public run page
+                print(f"::warning title={name} failed::{type(exc).__name__}: {str(exc)[:300]}")
             if prev["failures"] == FAILURE_ALERT_AFTER:
                 send(f"Checker broken: {name}", f"{type(exc).__name__}: {exc}"[:500], priority="default")
             continue
@@ -81,6 +85,7 @@ def run(config_path: Path, state_path: Path, topic: str | None) -> int:
         was_open = set(prev.get("open", []))
         fresh = [s for s in slots if s.key not in was_open]
         print(f"[{name}] {len(slots)} open, {len(fresh)} new")
+        rows.append(f"| {name} | ok | {len(slots)} | {len(fresh)} |")
         if name not in state and len(fresh) > 3:  # first run: summarise instead of listing everything
             send(f"Now watching {name}", f"{len(fresh)} slot(s) already open, e.g.\n{fresh[0].text}",
                  url=fresh[0].url, priority="default")
@@ -93,6 +98,9 @@ def run(config_path: Path, state_path: Path, topic: str | None) -> int:
         state[name] = {"open": sorted(s.key for s in slots), "failures": 0}
 
     state_path.write_text(json.dumps(state, indent=1, ensure_ascii=False), encoding="utf-8")
+    if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write("| Watch | Status | Open | New |\n|---|---|---|---|\n" + "\n".join(rows) + "\n")
     return 0
 
 
