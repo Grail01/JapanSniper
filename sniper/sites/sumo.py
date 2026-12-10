@@ -37,7 +37,7 @@ def parse_sales(html: str, label: str, url: str) -> list[Slot]:
 
 def parse_resale(html: str, label: str, url: str, year: int) -> list[Slot]:
     if RESALE_MARKER not in html:
-        raise RuntimeError(f"{label}: resale block marker missing (markup changed?)")
+        raise RuntimeError(f"{label}: resale block marker missing (markup changed?): {html[:120]!r}")
     if NO_RESALE in html:
         return []
     days = {date(year, int(m), int(d)) for m, d in MONTH_DAY.findall(TAGS.sub(" ", html))
@@ -57,9 +57,12 @@ def check(watch: dict, http) -> list[Slot]:
         page.raise_for_status()
         page.encoding = page.encoding or "utf-8"
         slots += parse_sales(page.text, label, url)
-        block = http.get(f"{BASE}/resale/purchase/block.do", timeout=30, params={
-            "rb_eventCd": event, "rb_rlsCd": rls, "pageType": "rls", "saleStatus": 19,
-            "eventCd": event, "rlsCd": rls})
-        block.raise_for_status()
+        for attempt in range(2):  # the resale fragment very occasionally comes back without its content
+            block = http.get(f"{BASE}/resale/purchase/block.do", timeout=30, params={
+                "rb_eventCd": event, "rb_rlsCd": rls, "pageType": "rls", "saleStatus": 19,
+                "eventCd": event, "rlsCd": rls})
+            block.raise_for_status()
+            if RESALE_MARKER in block.text:
+                break
         slots += parse_resale(block.text, label, url, year)
     return slots

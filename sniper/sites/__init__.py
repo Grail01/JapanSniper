@@ -8,6 +8,7 @@ CHECKERS = {
     "shibuya-sky": apis.shibuya_sky,
     "teamlab-borderless": apis.teamlab_borderless,
     "kirby-cafe": apis.kirby_cafe,
+    "page-change": apis.page_change,
     "sumo": sumo.check,
     "release-reminder": release.check,
 }

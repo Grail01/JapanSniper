@@ -83,6 +83,12 @@ tickets = [
   ["2635510", "006", "Chair seats (QR)"],
 ]
 
+[[watch]]
+name = "USJ price calendar"
+site = "page-change"     # USJ's ticket store is behind a queue + bot checks; its public price PDF isn't.
+url = "https://www.usj.co.jp/contentdata/usj/ja/jp/files/documents/usj-gds-wts-price-calender-2027.pdf"
+note = "Updated: check if 3-6 Feb now has prices; if so tickets/Express are likely on sale: https://store.usj.co.jp/"
+
 # --- Sites that block automated checking: daily nudge to check by hand ---------------------
 # One push a day at `time` (JST) that opens the booking page; stops after date_to (23 Jan).
 # 18:00 JST = 20:00 Melbourne/Sydney (summer time). Add `day = N` for a monthly release reminder.

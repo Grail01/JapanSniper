@@ -2,6 +2,7 @@
 (Linktivity ars-neo), teamLab Borderless (ticket.teamlab.art)."""
 from __future__ import annotations
 
+import hashlib
 from datetime import date, datetime, timedelta, timezone
 
 from sniper.core import Slot
@@ -141,3 +142,12 @@ def kirby_cafe(watch: dict, http) -> list[Slot]:
                     slots.append(Slot(key=f"{d}|{t}", text=f"Kirby Café Tokyo {day:%a %d %b} {t} (table for {size})",
                                       url=f"{KIRBY}/user/calendar", day=day))
     return slots
+
+
+# --- Any public file/page: alert when its content changes ------------------------------------
+def page_change(watch: dict, http) -> list[Slot]:
+    """The version is a hash of the content (ETag/Last-Modified differ between the site's servers)."""
+    r = http.get(watch["url"], timeout=60)
+    r.raise_for_status()
+    version = hashlib.sha256(r.content).hexdigest()[:16]
+    return [Slot(key=version, text=f"{watch['name']} changed. {watch.get('note', '')}".strip(), url=watch["url"])]
