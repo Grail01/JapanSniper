@@ -44,6 +44,7 @@ facility = "tokyo-palace"
 [[watch]]
 name = "Nissan Heritage Collection"
 site = "nissan-heritage"
+date_from = 2027-01-19     # include arrival day (one 10:00 tour)
 
 [[watch]]
 name = "SHIBUYA SKY"
