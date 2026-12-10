@@ -72,7 +72,8 @@ site = "kirby-cafe"      # Jan bookings open 10 Dec 18:00 JST; booking needs an 
 name = "Grand Sumo (January)"
 site = "sumo"
 # [eventCd, rlsCd, label] per ticket type; codes change every tournament (see sumo.pia.jp ticket01.jsp).
-# Boxes (masu) are sold whole; party_size doesn't apply. Also register the official resale e-mail
+# party_size doesn't apply here: any box or any chair seat alerts, so split seating is covered.
+# Boxes (masu) are sold whole. Also register the official resale e-mail
 # alert (needs a Pia account) on each ticket page: it is faster than this check.
 tickets = [
   ["2635506", "009", "6-person box"],
@@ -82,6 +83,7 @@ tickets = [
   ["2635506", "010", "Kids box"],
   ["2635510", "005", "Chair seats"],
   ["2635510", "006", "Chair seats (QR)"],
+  ["2635513", "004", "Tamari ringside seats (pricey)"],
 ]
 
 [[watch]]
