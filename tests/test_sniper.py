@@ -34,6 +34,14 @@ class ReleaseWindow(unittest.TestCase):
         self.assertEqual(len(at(9, 30)), 1)
         self.assertEqual(at(10, 1), [])
 
+    def test_daily_reminder_fires_each_day_until_trip_ends(self):
+        w = {"name": "X", "time": "18:00", "url": "u", "date_to": date(2027, 1, 23)}
+        at = lambda d, h: release.check(w, None, datetime(2027, 1, d, h, 30, tzinfo=release.JST))
+        self.assertEqual(at(5, 17)[0].key, "daily|2027-01-05")
+        self.assertEqual(at(6, 17)[0].key, "daily|2027-01-06")
+        self.assertEqual(at(6, 18), [])
+        self.assertEqual(at(24, 17), [])
+
 
 class RunDiff(unittest.TestCase):
     def run_once(self, tmp, slots):

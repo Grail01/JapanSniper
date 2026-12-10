@@ -2,9 +2,11 @@
 (Linktivity ars-neo), teamLab Borderless (ticket.teamlab.art)."""
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from sniper.core import Slot
+
+JST = timezone(timedelta(hours=9))
 
 
 def _months_ahead(n: int) -> list[date]:
@@ -106,4 +108,36 @@ def teamlab_borderless(watch: dict, http) -> list[Slot]:
                                       text=f"teamLab Borderless {day:%a %d %b} {span['start_str']} "
                                            f"({span['stock_count']} left)",
                                       url=f"{BORDERLESS}/#/?lang=en", day=day))
+    return slots
+
+
+# --- Kirby Café TOKYO ------------------------------------------------------------------------
+KIRBY = "https://kirbycafe-reserve.com"
+KIRBY_TOKYO = "86a8f669-89ca-4628-b36c-d5065924c80e"  # shopId the booking app looks up for "Tokyo"
+
+
+def kirby_cafe(watch: dict, http) -> list[Slot]:
+    """Public per-party-size calendar JSON: null = not offered/not released, 0 = full, >=1 = free tables.
+    Next month's bookings open on the 10th at 18:00 JST; booking needs an account made in advance."""
+    shop, size = watch.get("shop_id", KIRBY_TOKYO), int(watch.get("party_size", 1))
+    lo = watch.get("date_from") or date.today()
+    hi = watch.get("date_to") or lo + timedelta(days=60)
+    now = datetime.now(JST)
+    months, m = [], lo.replace(day=1)
+    while m <= hi:
+        months.append(m)
+        m = (m + timedelta(days=32)).replace(day=1)
+    slots = []
+    for m in months:
+        r = http.get(f"{KIRBY}/calendar/data/{shop}/{m:%Y-%m}/{size}.json", timeout=30)
+        if r.status_code in (403, 404, 503) and "json" not in r.headers.get("Content-Type", ""):
+            continue  # month not published yet
+        r.raise_for_status()
+        for d, times in r.json()["calendar"].items():
+            day = date.fromisoformat(d)
+            for t, free in times.items():
+                start = datetime.fromisoformat(f"{d}T{t}").replace(tzinfo=JST)
+                if isinstance(free, int) and free >= 1 and start > now:
+                    slots.append(Slot(key=f"{d}|{t}", text=f"Kirby Café Tokyo {day:%a %d %b} {t} (table for {size})",
+                                      url=f"{KIRBY}/user/calendar", day=day))
     return slots

@@ -54,26 +54,47 @@ name = "teamLab Borderless"
 site = "teamlab-borderless"
 enabled = false          # booked
 
-# --- Sites that block automated checking: reminder before new dates are released ----------
-# Off for this trip: late-January dates were already released (Pokémon Café on 1 Dec, Ghibli on
-# 10 Dec), and these sites can't be checked for cancellations. Check them by hand.
+[[watch]]
+name = "Kirby Café Tokyo"
+site = "kirby-cafe"      # Jan bookings open 10 Dec 18:00 JST; booking needs an account (phone check)
+
+[[watch]]
+name = "Grand Sumo (January)"
+site = "sumo"
+# [eventCd, rlsCd, label] per ticket type; codes change every tournament (see sumo.pia.jp ticket01.jsp).
+# Boxes (masu) are sold whole; party_size doesn't apply. Also register the official resale e-mail
+# alert (needs a Pia account) on each ticket page: it is faster than this check.
+tickets = [
+  ["2635506", "009", "6-person box"],
+  ["2635506", "008", "5-person box"],
+  ["2635506", "007", "4-person box"],
+  ["2635506", "011", "4-person box (QR)"],
+  ["2635506", "010", "Kids box"],
+  ["2635510", "005", "Chair seats"],
+  ["2635510", "006", "Chair seats (QR)"],
+]
+
+# --- Sites that block automated checking: daily nudge to check by hand ---------------------
+# One push a day at `time` (JST) that opens the booking page; stops after date_to (23 Jan).
+# 18:00 JST = 20:00 Melbourne/Sydney (summer time). Add `day = N` for a monthly release reminder.
 
 [[watch]]
 name = "Pokémon Café"
 site = "release-reminder"
-enabled = false
-day = 1                  # day of month (JST)
-time = "18:00"           # release time (JST)
-lead_minutes = 60
+time = "18:00"
 url = "https://reserve.pokemon-cafe.jp/"
-note = "Osaka: https://osaka.pokemon-cafe.jp/"
+note = "Choose 6 guests, then 20-23 Jan."
 
 [[watch]]
 name = "Ghibli Museum"
 site = "release-reminder"
-enabled = false
-day = 10
-time = "10:00"
-lead_minutes = 60
+time = "18:00"
 url = "https://l-tike.com/st1/ghibli-en-2"
-note = "Next month's tickets. Japan IP / smartphone may be required."
+note = "20-23 Jan, 6 tickets. Try your phone if it won't load."
+
+[[watch]]
+name = "Harry Potter Studio Tour"
+site = "release-reminder"
+time = "18:00"
+url = "https://www.wbstudiotour.jp/en/tickets/"
+note = "Standard ticket, 20-23 Jan: 2 adult, 1 junior, 3 child."
