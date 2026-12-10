@@ -52,6 +52,7 @@ site = "shibuya-sky"     # on sale 14 days ahead (00:00 JST): 20-23 Jan open 6-9
 [[watch]]
 name = "teamLab Borderless"
 site = "teamlab-borderless"
+enabled = false          # booked
 
 # --- Sites that block automated checking: reminder before new dates are released ----------
 # Off for this trip: late-January dates were already released (Pokémon Café on 1 Dec, Ghibli on
