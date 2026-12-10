@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 import tomllib
 import traceback
 from dataclasses import dataclass
@@ -13,6 +14,7 @@ from pathlib import Path
 import requests
 
 FAILURE_ALERT_AFTER = 3  # consecutive failed runs before a watch is reported as broken
+PUSH_GAP_SECONDS = 6  # phones (notably ntfy on iOS) drop pushes that arrive within a second or two
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -47,7 +49,13 @@ def in_window(slot: Slot, watch: dict) -> bool:
     return True
 
 
+_last_push = 0.0
+
+
 def notify(topic: str, title: str, body: str, url: str | None = None, priority: str = "high") -> None:
+    global _last_push
+    time.sleep(max(0.0, _last_push + PUSH_GAP_SECONDS - time.monotonic()))
+    _last_push = time.monotonic()
     headers = {"Title": title.encode("utf-8"), "Priority": priority, "Tags": "japan"}
     if url:
         headers["Click"] = url
