@@ -11,6 +11,7 @@
 #
 # [defaults] apply to every watch; a watch can override any of them.
 
+# Trip: Tokyo 19-24 Jan, Hakuba, Kyoto 29 Jan - 3 Feb, Osaka 3-6 Feb. Defaults = Tokyo days.
 [defaults]
 date_from  = 2027-01-20   # in Tokyo 19-24 Jan; best days 20-23
 date_to    = 2027-01-23
@@ -20,21 +21,29 @@ party_size = 6            # 2 adults + 4 children (14, 11, 11, 9)
 name = "Nintendo Museum"
 site = "nintendo-museum"   # Uji, Kyoto (~2.5 h from Tokyo)
 notify_drawings = true   # also alert when a new lottery (drawing) round opens
+date_from = 2027-01-30     # Kyoto days (in Kyoto 29 Jan - 3 Feb)
+date_to   = 2027-02-03
 
 [[watch]]
 name = "Katsura Imperial Villa"
 site = "imperial"
 facility = "katsura"     # Kyoto. Options: katsura | shugakuin | sento | tokyo-palace
+date_from = 2027-01-30     # Kyoto days (in Kyoto 29 Jan - 3 Feb)
+date_to   = 2027-02-03
 
 [[watch]]
 name = "Shugakuin Imperial Villa"
 site = "imperial"
 facility = "shugakuin"
+date_from = 2027-01-30     # Kyoto days (in Kyoto 29 Jan - 3 Feb)
+date_to   = 2027-02-03
 
 [[watch]]
 name = "Sento Imperial Palace"
 site = "imperial"
 facility = "sento"
+date_from = 2027-01-30     # Kyoto days (in Kyoto 29 Jan - 3 Feb)
+date_to   = 2027-02-03
 
 [[watch]]
 name = "Tokyo Imperial Palace tour"
@@ -83,7 +92,8 @@ name = "Pokémon Café"
 site = "release-reminder"
 time = "18:00"
 url = "https://reserve.pokemon-cafe.jp/"
-note = "Choose 6 guests, then 20-23 Jan."
+note = "Tokyo 20-23 Jan; Osaka 3-6 Feb: https://osaka.pokemon-cafe.jp/ (choose 6 guests)."
+date_to = 2027-02-06
 
 [[watch]]
 name = "Ghibli Museum"
@@ -98,3 +108,11 @@ site = "release-reminder"
 time = "18:00"
 url = "https://www.wbstudiotour.jp/en/tickets/"
 note = "Standard ticket, 20-23 Jan: 2 adult, 1 junior, 3 child."
+
+[[watch]]
+name = "Kirby Café Osaka"
+site = "release-reminder"
+day = 10                 # monthly: February bookings open 10 Jan 18:00 JST
+time = "18:00"
+url = "https://kirbycafe-reserve.com/"
+note = "Book Osaka for 3-6 Feb (max 6 per table). Log in early."
