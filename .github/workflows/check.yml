@@ -2,7 +2,7 @@ name: check-availability
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # GitHub may delay scheduled runs by several minutes under load
+    - cron: "3-59/10 * * * *"   # :03, :13, ... (off-peak minutes); GitHub may still delay or skip runs
   workflow_dispatch: {}
 
 concurrency:
