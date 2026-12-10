@@ -20,6 +20,7 @@ party_size = 6            # 2 adults + 4 children (14, 11, 11, 9)
 [[watch]]
 name = "Nintendo Museum"
 site = "nintendo-museum"   # Uji, Kyoto (~2.5 h from Tokyo)
+enabled = false          # booked
 notify_drawings = true   # also alert when a new lottery (drawing) round opens
 date_from = 2027-01-30     # Kyoto days (in Kyoto 29 Jan - 3 Feb)
 date_to   = 2027-02-03
