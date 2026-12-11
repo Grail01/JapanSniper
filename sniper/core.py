@@ -24,12 +24,16 @@ USER_AGENT = (
 
 @dataclass(frozen=True)
 class Slot:
-    """One bookable opening. `key` must be stable across runs so it can be diffed."""
+    """One bookable opening. `key` must be stable across runs so it can be diffed.
+
+    `reminder` marks a nudge to check a site by hand (no vacancy was seen), so it is not titled as one.
+    """
 
     key: str
     text: str
     url: str
     day: date | None = None
+    reminder: bool = False
 
 
 def new_session() -> requests.Session:
@@ -97,6 +101,8 @@ def run(config_path: Path, state_path: Path, topic: str | None) -> int:
         if name not in state and len(fresh) > 3:  # first run: summarise instead of listing everything
             send(f"Now watching {name}", f"{len(fresh)} slot(s) already open, e.g.\n{fresh[0].text}",
                  url=fresh[0].url, priority="default")
+        elif fresh and fresh[0].reminder:
+            send(f"Reminder (not a vacancy): {name}", fresh[0].text, url=fresh[0].url, priority="default")
         elif fresh:
             lines = "\n".join(s.text for s in fresh[:15])
             more = f"\n…and {len(fresh) - 15} more" if len(fresh) > 15 else ""

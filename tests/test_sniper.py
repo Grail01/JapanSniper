@@ -66,6 +66,11 @@ class RunDiff(unittest.TestCase):
             self.assertEqual(json.loads((tmp / "state.json").read_text())["A"]["open"], ["a", "b"])
             self.assertEqual(self.run_once(tmp, [s("a"), s("b")]), ["Checker recovered: A"])
 
+    def test_reminder_is_not_titled_as_a_vacancy(self):
+        with tempfile.TemporaryDirectory() as d:
+            sent = self.run_once(Path(d), [Slot("daily|x", "check by hand", "u", reminder=True)])
+            self.assertEqual(sent, ["Reminder (not a vacancy): A"])
+
 
 if __name__ == "__main__":
     unittest.main()

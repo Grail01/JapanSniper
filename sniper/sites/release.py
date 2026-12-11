@@ -28,5 +28,6 @@ def check(watch: dict, http, now: datetime | None = None) -> list[Slot]:
     if monthly:
         text, key = f"{watch['name']} releases new dates at {due:%H:%M} JST today. {note}", f"release|{due:%Y-%m}"
     else:
-        text, key = f"Check {watch['name']} by hand for cancellations. {note}", f"daily|{due:%Y-%m-%d}"
-    return [Slot(key=key, text=text.strip(), url=watch["url"])]
+        text, key = (f"Daily nudge to check {watch['name']} by hand for cancellations. This site can't be "
+                     f"watched automatically, so nothing has been seen. {note}", f"daily|{due:%Y-%m-%d}")
+    return [Slot(key=key, text=text.strip(), url=watch["url"], reminder=True)]
