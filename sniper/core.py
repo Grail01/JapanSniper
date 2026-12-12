@@ -97,6 +97,8 @@ def run(config_path: Path, state_path: Path, topic: str | None) -> int:
         was_open = set(prev.get("open", []))
         fresh = [s for s in slots if s.key not in was_open]
         print(f"[{name}] {len(slots)} open, {len(fresh)} new")
+        for s in fresh:  # keep the detail in the run log too, in case the push is missed or dismissed
+            print(f"    new: {s.text}  {s.url}")
         rows.append(f"| {name} | ok | {len(slots)} | {len(fresh)} |")
         if name not in state and len(fresh) > 3:  # first run: summarise instead of listing everything
             send(f"Now watching {name}", f"{len(fresh)} slot(s) already open, e.g.\n{fresh[0].text}",
