@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 import tomllib
 import traceback
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import requests
@@ -36,10 +37,28 @@ class Slot:
     reminder: bool = False
 
 
-def new_session() -> requests.Session:
+def new_session(seen: list[requests.Response] | None = None) -> requests.Session:
+    """A browser-like session; if `seen` is given, every response it receives is appended to it."""
     s = requests.Session()
     s.headers.update({"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9,ja;q=0.8"})
+    if seen is not None:
+        s.hooks["response"].append(lambda r, *a, **k: seen.append(r))
     return s
+
+
+def save_evidence(root: Path, name: str, fresh: list[Slot], responses: list[requests.Response]) -> Path:
+    """Write the raw pages a watch saw when it alerted, so an opening gone by the time you look can be checked."""
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%SZ")
+    folder = root / f"{stamp}-{re.sub(r'[^A-Za-z0-9]+', '-', name).strip('-')}"
+    folder.mkdir(parents=True, exist_ok=True)
+    lines = [f"{name} at {stamp}", "", "Alerted:"] + [f"  {s.text}  {s.url}" for s in fresh] + ["", "Pages seen:"]
+    for i, r in enumerate(responses, 1):
+        kind = r.headers.get("Content-Type", "")
+        ext = "json" if "json" in kind else "html" if "html" in kind else "txt"
+        (folder / f"{i:02d}.{ext}").write_bytes(r.content)
+        lines.append(f"  {i:02d}.{ext}  HTTP {r.status_code}  {r.url}")
+    (folder / "alert.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return folder
 
 
 def in_window(slot: Slot, watch: dict) -> bool:
@@ -56,13 +75,16 @@ def in_window(slot: Slot, watch: dict) -> bool:
 _last_push = 0.0
 
 
-def notify(topic: str, title: str, body: str, url: str | None = None, priority: str = "high") -> None:
+def notify(topic: str, title: str, body: str, url: str | None = None, priority: str = "high",
+           evidence_url: str | None = None) -> None:
     global _last_push
     time.sleep(max(0.0, _last_push + PUSH_GAP_SECONDS - time.monotonic()))
     _last_push = time.monotonic()
     headers = {"Title": title.encode("utf-8"), "Priority": priority, "Tags": "japan"}
     if url:
         headers["Click"] = url
+    if evidence_url:
+        headers["Actions"] = f"view, What was seen, {evidence_url}"
     requests.post(f"https://ntfy.sh/{topic}", data=body.encode("utf-8"), headers=headers, timeout=20).raise_for_status()
 
 
@@ -73,6 +95,9 @@ def run(config_path: Path, state_path: Path, topic: str | None) -> int:
     state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
     send = (lambda *a, **k: notify(topic, *a, **k)) if topic else _print_notification
     rows = []  # per-watch outcome for the GitHub run summary
+    evidence_root = state_path.parent / "evidence"
+    run_url = (f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/"
+               f"{os.environ['GITHUB_RUN_ID']}") if os.environ.get("GITHUB_RUN_ID") else None
 
     for watch in config.get("watch", []):
         watch = {**config.get("defaults", {}), **watch}
@@ -80,8 +105,9 @@ def run(config_path: Path, state_path: Path, topic: str | None) -> int:
             continue
         name = watch["name"]
         prev = state.get(name, {"open": [], "failures": 0})
+        responses: list[requests.Response] = []
         try:
-            slots = [s for s in CHECKERS[watch["site"]](watch, new_session()) if in_window(s, watch)]
+            slots = [s for s in CHECKERS[watch["site"]](watch, new_session(responses)) if in_window(s, watch)]
         except Exception as exc:  # one broken site must not stop the others
             prev["failures"] = prev.get("failures", 0) + 1
             state[name] = prev
@@ -106,9 +132,11 @@ def run(config_path: Path, state_path: Path, topic: str | None) -> int:
         elif fresh and fresh[0].reminder:
             send(f"Reminder (not a vacancy): {name}", fresh[0].text, url=fresh[0].url, priority="default")
         elif fresh:
+            folder = save_evidence(evidence_root, name, fresh, responses)
+            print(f"    evidence saved: {folder.name}")
             lines = "\n".join(s.text for s in fresh[:15])
             more = f"\n…and {len(fresh) - 15} more" if len(fresh) > 15 else ""
-            send(f"{name}: {len(fresh)} slot(s) open", lines + more, url=fresh[0].url)
+            send(f"{name}: {len(fresh)} slot(s) open", lines + more, url=fresh[0].url, evidence_url=run_url)
         if prev.get("failures", 0) >= FAILURE_ALERT_AFTER:
             send(f"Checker recovered: {name}", "Working again.", priority="low")
         state[name] = {"open": sorted(s.key for s in slots), "failures": 0}
@@ -120,7 +148,8 @@ def run(config_path: Path, state_path: Path, topic: str | None) -> int:
     return 0
 
 
-def _print_notification(title: str, body: str, url: str | None = None, priority: str = "high") -> None:
+def _print_notification(title: str, body: str, url: str | None = None, priority: str = "high",
+                        evidence_url: str | None = None) -> None:
     print(f"--- NOTIFY [{priority}] {title}\n{body}\n{url or ''}")
 
 

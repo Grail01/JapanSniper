@@ -5,6 +5,8 @@ from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
 
+import requests
+
 from sniper import core
 from sniper.core import Slot
 from sniper.sites import imperial, release
@@ -65,6 +67,27 @@ class RunDiff(unittest.TestCase):
             self.assertEqual(fails, [[], [], ["Checker broken: A"], []])
             self.assertEqual(json.loads((tmp / "state.json").read_text())["A"]["open"], ["a", "b"])
             self.assertEqual(self.run_once(tmp, [s("a"), s("b")]), ["Checker recovered: A"])
+
+    def test_alert_saves_the_pages_seen(self):
+        page = requests.Response()
+        page.status_code, page.url, page._content = 200, "https://x/t.do", "<p>空席</p>".encode()
+        page.headers["Content-Type"] = "text/html; charset=utf-8"
+
+        def checker(watch, http):
+            for hook in http.hooks["response"]:
+                hook(page)
+            return [Slot("a", "Sumo seat", "u", date(2027, 1, 5))]
+
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            self.run_once(tmp, [Slot("daily|x", "nudge", "u", reminder=True)])
+            self.assertFalse((tmp / "evidence").exists())  # reminders saw nothing, so save nothing
+            with mock.patch.dict("sniper.sites.CHECKERS", {"fake": checker}):
+                core.run(tmp / "w.toml", tmp / "state.json", topic=None)
+            [folder] = (tmp / "evidence").iterdir()
+            self.assertEqual((folder / "01.html").read_bytes(), page.content)
+            self.assertIn("Sumo seat", (folder / "alert.txt").read_text(encoding="utf-8"))
+            self.assertIn("https://x/t.do", (folder / "alert.txt").read_text(encoding="utf-8"))
 
     def test_reminder_is_not_titled_as_a_vacancy(self):
         with tempfile.TemporaryDirectory() as d:

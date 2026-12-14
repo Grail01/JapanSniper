@@ -32,6 +32,10 @@ Kyoto imperial sites: an open slot means you can **apply**; oversubscribed days 
 5. **Start:** Actions tab → *check-availability* → *Run workflow*. The first run sends one
    "Now watching …" summary per site; after that you only hear about new openings.
 
+**Missed one?** Every vacancy alert saves the raw pages the checker saw. Tap *What was seen* on the
+push (or open the run on the Actions tab) and download the `evidence-…` artifact, kept 30 days:
+`alert.txt` lists what fired and which file is which page; open the `.html` files in a browser.
+
 If a site changes its page and a checker fails 3 runs in a row you get a "Checker broken" push.
 GitHub pauses scheduled workflows after 60 days with no commits; any commit restarts it.
 
